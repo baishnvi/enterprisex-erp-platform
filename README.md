@@ -100,6 +100,8 @@ What each step does:
 5. `npm run db:seed` loads the demo org, branch, department, warehouse, chart of accounts, open period, six role-based users, three vendors and three inventory items. It is idempotent (`upsert`).
 6. `npm run dev` runs API and web concurrently. API: `http://localhost:4000` (`/health`, `/api/health`, `/api/...`). Web: `http://localhost:3000`.
 
+`npm run dev`, `npm run dev:api`, `npm run dev:web` and `npm run dev:finance` automatically free their own ports before starting (`predev*` hooks), so a stale server from an earlier run cannot cause `EADDRINUSE` or push the web server to port 3001. You can also run `npm run stop` manually to free all four ports. Signing in is always an explicit action: a stored session shows an "Active session" card on the login page with **Continue** and **Sign out** buttons — it never redirects silently.
+
 Start the FastAPI service separately:
 
 ```bash
@@ -148,8 +150,10 @@ Copy `data.accessToken` into `Authorization: Bearer <token>` for protected route
 | `dev` | `concurrently ... npm:dev:api npm:dev:web` | Run API + web together |
 | `dev:api` | `npm run dev -w @enterprisex/api` | API watch mode (`tsx watch`) |
 | `dev:web` | `npm run dev -w @enterprisex/web` | Next.js dev server |
-| `dev:finance` | `python -m uvicorn app.main:app --app-dir services/finance --reload --port 8001` | FastAPI dev server |
+| `dev:finance` | `python -m uvicorn app.main:app --app-dir services/finance --reload --reload-dir services/finance --port 8001` | FastAPI dev server (watches only the finance service) |
+| `stop` | `powershell -ExecutionPolicy Bypass -File scripts/stop.ps1` | Free ports 3000/3001/4000/8001 before restarting |
 | `build` | `npm run build -w @enterprisex/web` | Production Next.js build |
+| `start:web` | `npm run start -w @enterprisex/web` | Serve the built frontend (faster than dev mode) |
 | `test` | `npm run test -w @enterprisex/api && npm run test:py` | API + Python tests |
 | `test:py` | `python -m pytest services/finance -q` | Python tests (11 offline tests) |
 | `db:generate` | `prisma generate --schema apps/api/prisma/schema.prisma` | Generate Prisma Client |

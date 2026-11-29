@@ -58,6 +58,19 @@ integration jobs, workflows and all six report endpoints.
   rendered their page headings and data tables with zero console errors.
 - Production server (`npm run start -w @enterprisex/web`) served all of the above after a clean build.
 
+## Port-conflict and login-UX fixes (2026-11-29, follow-up)
+
+- Added `npm run stop` (`scripts/stop.ps1`, accepts `-Ports`) plus `predev`, `predev:api`,
+  `predev:web` and `predev:finance` hooks, so every start frees its own port automatically.
+- The API now prints an actionable `EADDRINUSE` message instead of an unhandled stack trace.
+- `dev:finance` reload is scoped to `services/finance` so `node_modules`/`.next` are not watched.
+- The login page no longer silently redirects a stored session to `/dashboard`; it shows an
+  explicit "Active session" card with **Continue to dashboard** and **Sign out / use another account**.
+- Re-verified after a server restart: clean `npm run build` (18/18 pages), `npm test` (10 API +
+  11 Python), health checks for all three services, and browser checks showing: clean login has no
+  session card, sign-in reaches the live dashboard, revisiting `/` with a token stays on `/` and shows
+  the card, and **Sign out** clears `accessToken`/`user` with zero console errors.
+
 ## Not executed here
 
 - Playwright E2E specs in `e2e/` (Chromium browser binaries not installed).

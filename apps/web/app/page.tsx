@@ -19,12 +19,12 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import { useAuth } from '@/components/AuthProvider';
 import { FormField } from '@/components/FormField';
 import { api, getErrorMessage } from '@/lib/api';
-import type { AuthSession } from '@/lib/types';
+import type { AuthSession, AuthUser } from '@/lib/types';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -48,16 +48,21 @@ const highlights = [
 
 export default function LoginPage() {
   const router = useRouter();
-  const { signIn, user, ready } = useAuth();
+  const { signIn, signOut, user, ready } = useAuth();
   const [email, setEmail] = useState('admin@enterprisex.dev');
   const [password, setPassword] = useState('Password123!');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resumeUser, setResumeUser] = useState<AuthUser | null>(null);
+  const checkedStoredSession = useRef(false);
 
+  // A stored session is offered as an explicit choice, never a silent redirect.
   useEffect(() => {
-    if (ready && user) router.replace('/dashboard');
-  }, [ready, user, router]);
+    if (!ready || checkedStoredSession.current) return;
+    checkedStoredSession.current = true;
+    if (user) setResumeUser(user);
+  }, [ready, user]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,6 +77,7 @@ export default function LoginPage() {
       const session = await api.post<AuthSession>('/auth/login', parsed.data);
       if (!session?.accessToken) throw new Error('The server returned an invalid login response');
       signIn(session);
+      setResumeUser(null);
       router.replace('/dashboard');
     } catch (caught) {
       setError(getErrorMessage(caught));
@@ -148,6 +154,44 @@ export default function LoginPage() {
           <div className="ex-card p-7 shadow-lift sm:p-9">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h2>
             <p className="mt-1.5 text-sm text-slate-500">Sign in to your organization workspace to continue.</p>
+
+            {resumeUser && (
+              <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                    <ShieldCheck size={16} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-emerald-900">
+                      Active session: {resumeUser.name || resumeUser.email}
+                    </p>
+                    <p className="mt-0.5 text-xs text-emerald-700">
+                      You are signed in as {resumeUser.role}. Continue, or sign out to use another account.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => router.replace('/dashboard')}
+                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                      >
+                        Continue to dashboard
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          signOut();
+                          setResumeUser(null);
+                          setError(null);
+                        }}
+                        className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
+                      >
+                        Sign out / use another account
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {error && (
               <Alert severity="error" sx={{ mt: 4, borderRadius: 2.5 }}>

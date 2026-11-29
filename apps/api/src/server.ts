@@ -53,8 +53,18 @@ app.use(errorHandler);
 
 const port = Number(process.env.PORT || 4000);
 if (require.main === module) {
-  app.listen(port, () => {
+  const server = app.listen(port, () => {
     console.log(`EnterpriseX API listening on http://localhost:${port}`);
+  });
+  server.on('error', (error: NodeJS.ErrnoException) => {
+    if (error.code === 'EADDRINUSE') {
+      console.error(
+        `Port ${port} is already in use. Run "npm run stop" in the repository root, then start the API again.`,
+      );
+      process.exit(1);
+    }
+    console.error('API server failed to start:', error.message);
+    process.exit(1);
   });
 }
 
