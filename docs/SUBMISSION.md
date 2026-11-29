@@ -13,7 +13,7 @@
 | **Mocked** | Behaviour is simulated locally; no external system or durable workflow engine involved |
 | **Not started** | No implementation artifact in the snapshot |
 
-**Summary:** 7 complete, 7 partial, 1 complete-as-artifacts (runtime/CI not verified here), 0 mocked as standalone items, 0 not started. Mocked behaviour is confined to integrations inside item 14. Do **not** claim full points for partial/mocked items.
+**Summary:** 7 complete, 7 partial, 1 complete-as-artifacts (CI/container execution not verified here), 0 mocked as standalone items, 0 not started. Mocked behaviour is confined to integrations inside item 14. Items 12 and 13 now have local build, HTTP and browser evidence. Do **not** claim full points for partial/mocked items.
 
 ## 1–15 assessment map
 
