@@ -1,0 +1,911 @@
+{
+  "info": {
+    "_postman_id": "7f1c9a20-6d2b-4f8e-9a11-enterpriseX001",
+    "name": "EnterpriseX ERP",
+    "description": "Source-verified contract collection for the 2026-11-29 snapshot. Set {{baseUrl}} to the Express API (http://localhost:4000/api) and {{financeUrl}} to FastAPI (http://localhost:8001). Run Auth > Login first: its test script stores {{accessToken}} and {{refreshToken}}; create requests for POs, invoices and sales orders also store their IDs for downstream calls. Integrations are mocked and FastAPI reports return source=sample against the Prisma schema. See docs/API.md for the full contract and known gaps.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api", "type": "string" },
+    { "key": "financeUrl", "value": "http://localhost:8001", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "refreshToken", "value": "", "type": "string" },
+    { "key": "vendorId", "value": "", "type": "string" },
+    { "key": "vendorCode", "value": "VEND-001", "type": "string" },
+    { "key": "approvalId", "value": "", "type": "string" },
+    { "key": "jobId", "value": "", "type": "string" },
+    { "key": "warehouseCode", "value": "WH-MAIN", "type": "string" },
+    { "key": "poId", "value": "", "type": "string" },
+    { "key": "poItemId", "value": "", "type": "string" },
+    { "key": "grId", "value": "", "type": "string" },
+    { "key": "invoiceId", "value": "", "type": "string" },
+    { "key": "soId", "value": "", "type": "string" },
+    { "key": "soItemId", "value": "", "type": "string" },
+    { "key": "periodCode", "value": "FY2026-01", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "auth": { "type": "noauth" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 created', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"buyer@enterprisex.dev\",\"password\":\"Password123!\",\"name\":\"New Buyer\",\"role\":\"PROCUREMENT_OFFICER\",\"orgCode\":\"ENTERPRISEX\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Implemented. Duplicate email returns 409 CONFLICT."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (sets tokens)",
+          "auth": { "type": "noauth" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with tokens', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var body = pm.response.json();",
+                  "    pm.expect(body.success).to.equal(true);",
+                  "    pm.expect(body.data.accessToken).to.be.a('string');",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    var data = pm.response.json().data;",
+                  "    pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "    pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-API-Version", "value": "1" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@enterprisex.dev\",\"password\":\"Password123!\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Implemented. Demo password is Password123! for all seeded users."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh (rotates tokens)",
+          "auth": { "type": "noauth" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var data = pm.response.json().data;",
+                  "    pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "    pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\":\"{{refreshToken}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/refresh",
+            "description": "Implemented. The old refresh token is revoked and a new pair is issued."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\":\"{{refreshToken}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Implemented. Requires the bearer access token."
+          },
+          "response": []
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-API-Version", "value": "1" }],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Implemented. Returns the user plus organization/branch/warehouse context."
+          },
+          "response": []
+        },
+        {
+          "name": "CSRF info",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/csrf",
+            "description": "Implemented. Reports that a CSRF token is not required for JWT bearer auth."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Vendors",
+      "item": [
+        {
+          "name": "List vendors",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/vendors?page=1&limit=20&isActive=true",
+            "description": "Implemented. Roles: ADMIN, PROCUREMENT_OFFICER; module: vendor."
+          },
+          "response": []
+        },
+        {
+          "name": "Create vendor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\":\"VEND-004\",\"name\":\"Example Stationery Co.\",\"email\":\"billing@example.test\",\"phone\":\"+91 22 0000 0000\",\"taxId\":\"GSTIN27AAAAA0000A1Z5\",\"isActive\":true}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/vendors",
+            "description": "Implemented. Vendor.code is unique; audit VENDOR_CREATED is written."
+          },
+          "response": []
+        },
+        {
+          "name": "Get vendor by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/vendors/{{vendorId}}",
+            "description": "Implemented. Replace {{vendorId}} with an ID from the list response."
+          },
+          "response": []
+        },
+        {
+          "name": "Update vendor",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Example Stationery Co. (Updated)\",\"isActive\":true}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/vendors/{{vendorId}}",
+            "description": "Implemented. Duplicate code returns 409."
+          },
+          "response": []
+        },
+        {
+          "name": "Deactivate vendor (soft delete)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/vendors/{{vendorId}}",
+            "description": "Implemented. Sets isActive=false; no row is deleted."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Procurement",
+      "item": [
+        {
+          "name": "List purchase orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/procurement/purchase-orders?status=DRAFT&page=1&limit=20",
+            "description": "Implemented. Module: procurement."
+          },
+          "response": []
+        },
+        {
+          "name": "Create purchase order (sets poId/poItemId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    var po = pm.response.json().data;",
+                  "    pm.collectionVariables.set('poId', po.id);",
+                  "    if (po.items && po.items.length) pm.collectionVariables.set('poItemId', po.items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"vendorCode\":\"{{vendorCode}}\",\"warehouseCode\":\"{{warehouseCode}}\",\"departmentCode\":\"OPERATIONS\",\"currency\":\"INR\",\"taxRate\":18,\"items\":[{\"sku\":\"MOUSE-01\",\"description\":\"Wireless Mouse\",\"quantity\":2,\"unitPrice\":650,\"accountCode\":\"6000\"}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/procurement/purchase-orders",
+            "description": "Implemented. Starts in DRAFT; amounts/tax are computed server-side. Vendor/warehouse/department are referenced by code."
+          },
+          "response": []
+        },
+        {
+          "name": "Get purchase order",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/procurement/purchase-orders/{{poId}}",
+            "description": "Implemented. Includes items, approvals and goods receipts."
+          },
+          "response": []
+        },
+        {
+          "name": "Submit PO for approval",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"comment\":\"Please approve\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/procurement/purchase-orders/{{poId}}/submit",
+            "description": "Implemented. DRAFT to PENDING_APPROVAL; creates a pending Approval row."
+          },
+          "response": []
+        },
+        {
+          "name": "Approve PO",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"comment\":\"Approved within delegated limit\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/procurement/purchase-orders/{{poId}}/approve",
+            "description": "Implemented. Roles: DEPARTMENT_MANAGER, ADMIN (or approval limit 100,000)."
+          },
+          "response": []
+        },
+        {
+          "name": "List goods receipts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/procurement/goods-receipts?page=1&limit=20",
+            "description": "Implemented. Filter with ?poId=... or ?status=RECEIVED."
+          },
+          "response": []
+        },
+        {
+          "name": "Create goods receipt (sets grId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('grId', pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"grNumber\":\"GRN-POSTMAN-0001\",\"poId\":\"{{poId}}\",\"warehouseCode\":\"{{warehouseCode}}\",\"items\":[{\"poItemId\":\"{{poItemId}}\",\"quantity\":2}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/procurement/goods-receipts",
+            "description": "Implemented. grNumber is the idempotency key; writes receipt + stock + ledger + GR/IR journal in one transaction."
+          },
+          "response": []
+        },
+        {
+          "name": "Get goods receipt",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/procurement/goods-receipts/{{grId}}",
+            "description": "Implemented. Includes receipt items and linked PO item."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "List inventory items",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/inventory/items?page=1&limit=20",
+            "description": "Implemented. Module: inventory. Adds stockValue = quantity x averageCost."
+          },
+          "response": []
+        },
+        {
+          "name": "Get stock ledger",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/inventory/ledger?sku=MOUSE-01&page=1&limit=20",
+            "description": "Implemented. Append-only movements with balanceQty/balanceValue snapshots."
+          },
+          "response": []
+        },
+        {
+          "name": "Create stock adjustment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sku\":\"MOUSE-01\",\"warehouseCode\":\"{{warehouseCode}}\",\"quantity\":-1,\"unitCost\":650,\"reason\":\"Cycle count correction\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/inventory/adjustments",
+            "description": "Implemented. Signed quantity; writes ledger row and balancing journal in one transaction. Negative resulting stock returns 422."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sales",
+      "item": [
+        {
+          "name": "List sales orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/sales/orders?status=CONFIRMED&page=1&limit=20",
+            "description": "Implemented. Module: sales."
+          },
+          "response": []
+        },
+        {
+          "name": "Create sales order (sets soId/soItemId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    var so = pm.response.json().data;",
+                  "    pm.collectionVariables.set('soId', so.id);",
+                  "    if (so.items && so.items.length) pm.collectionVariables.set('soItemId', so.items[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"customerName\":\"Demo Customer Pvt Ltd\",\"customerEmail\":\"accounts@customer.example\",\"warehouseCode\":\"{{warehouseCode}}\",\"currency\":\"INR\",\"taxRate\":18,\"items\":[{\"sku\":\"LAPTOP-01\",\"description\":\"Business Laptop\",\"quantity\":1,\"unitPrice\":55000}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/sales/orders",
+            "description": "Implemented. Starts in DRAFT."
+          },
+          "response": []
+        },
+        {
+          "name": "Get sales order",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/sales/orders/{{soId}}",
+            "description": "Implemented. Includes items and linked invoices."
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm sales order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"comment\":\"Confirmed with customer\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/sales/orders/{{soId}}/confirm",
+            "description": "Implemented. DRAFT to CONFIRMED."
+          },
+          "response": []
+        },
+        {
+          "name": "Fulfil sales order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"items\":[{\"soItemId\":\"{{soItemId}}\",\"quantity\":1}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/sales/orders/{{soId}}/fulfill",
+            "description": "Implemented. Writes stock OUT, COGS and AR/revenue journals; no /ship endpoint exists."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Finance",
+      "item": [
+        {
+          "name": "List invoices",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/finance/invoices?type=PURCHASE&status=POSTED&page=1&limit=20",
+            "description": "Implemented. Module: finance."
+          },
+          "response": []
+        },
+        {
+          "name": "Create invoice (sets invoiceId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('invoiceId', pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"type\":\"PURCHASE\",\"vendorCode\":\"{{vendorCode}}\",\"referenceType\":\"GOODS_RECEIPT\",\"referenceId\":\"{{grId}}\",\"dueDate\":\"2026-12-31\",\"items\":[{\"description\":\"Wireless Mouse\",\"quantity\":2,\"unitPrice\":650,\"taxRate\":18}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/finance/invoices",
+            "description": "Implemented. Starts in DRAFT; duplicate referenceId per type is rejected."
+          },
+          "response": []
+        },
+        {
+          "name": "Get invoice",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/finance/invoices/{{invoiceId}}",
+            "description": "Implemented. Includes vendor, items and payments."
+          },
+          "response": []
+        },
+        {
+          "name": "Post invoice",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/finance/invoices/{{invoiceId}}/post",
+            "description": "Implemented. DRAFT to POSTED with a balanced journal and period check."
+          },
+          "response": []
+        },
+        {
+          "name": "List payments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/finance/payments?status=COMPLETED&page=1&limit=20",
+            "description": "Implemented."
+          },
+          "response": []
+        },
+        {
+          "name": "Record payment (completed)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"invoiceId\":\"{{invoiceId}}\",\"amount\":1534,\"method\":\"BANK_TRANSFER\",\"paymentNumber\":\"PAY-POSTMAN-0001\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/finance/payments",
+            "description": "Implemented. Creates a COMPLETED payment plus journal and moves the invoice to PAID/PARTIALLY_PAID. No payment gateway is contacted."
+          },
+          "response": []
+        },
+        {
+          "name": "List journals",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/finance/journals?page=1&limit=20",
+            "description": "Implemented read-only. Journals are system-generated; no POST /finance/journals endpoint exists."
+          },
+          "response": []
+        },
+        {
+          "name": "List financial periods",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/finance/periods?status=OPEN&page=1&limit=20",
+            "description": "Implemented read-only. Seeded or auto-created by ensureOpenPeriod(); no period-close endpoint."
+          },
+          "response": []
+        },
+        {
+          "name": "Reconcile invoices and journals",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/finance/reconcile",
+            "description": "Implemented. Reads the database and compares invoices to invoice journals."
+          },
+          "response": []
+        },
+        {
+          "name": "Export journals",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"format\":\"JSON\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/finance/exports",
+            "description": "Implemented. Formats: JSON, CSV, XML."
+          },
+          "response": []
+        },
+        {
+          "name": "FastAPI health",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/health",
+            "description": "Implemented in services/finance/app/main.py. No bearer token required."
+          },
+          "response": []
+        },
+        {
+          "name": "FastAPI validate journal",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"period\":\"{{periodCode}}\",\"lines\":[{\"accountCode\":\"1200\",\"debit\":13000,\"credit\":0},{\"accountCode\":\"2200\",\"debit\":0,\"credit\":13000}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{financeUrl}}/finance/validate-journal",
+            "description": "Implemented. Strict Pydantic validation; issue codes MISSING_ACCOUNT_CODE, DUAL_SIDED_LINE, UNBALANCED."
+          },
+          "response": []
+        },
+        {
+          "name": "FastAPI calculate tax",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amount\":13000,\"taxRate\":18,\"inclusive\":false}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{financeUrl}}/finance/calculate-tax",
+            "description": "Implemented. Decimal math; no external tax authority."
+          },
+          "response": []
+        },
+        {
+          "name": "FastAPI reconcile",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"journalTotals\":{\"debit\":15340,\"credit\":15340},\"invoiceTotal\":15340,\"paymentTotal\":0}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{financeUrl}}/finance/reconcile",
+            "description": "Implemented. Local comparison of supplied totals."
+          },
+          "response": []
+        },
+        {
+          "name": "FastAPI export",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"format\":\"csv\",\"period\":\"{{periodCode}}\",\"entries\":[{\"date\":\"2026-01-31\",\"accountCode\":\"1200\",\"description\":\"GRN inventory\",\"debit\":13000,\"credit\":0},{\"date\":\"2026-01-31\",\"accountCode\":\"2200\",\"description\":\"GRN liability\",\"debit\":0,\"credit\":13000}]}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{financeUrl}}/finance/export",
+            "description": "Implemented. Formats: csv, json, xlsx-json; deterministic output."
+          },
+          "response": []
+        },
+        {
+          "name": "FastAPI deterministic report",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/finance/reports/deterministic?period={{periodCode}}",
+            "description": "Implemented. source is sample against the Prisma schema because read projections do not match."
+          },
+          "response": []
+        },
+        {
+          "name": "FastAPI analytics summary",
+          "auth": { "type": "noauth" },
+          "request": {
+            "method": "GET",
+            "url": "{{financeUrl}}/analytics/summary",
+            "description": "Implemented. Consolidated metrics/series with an honest source marker."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/dashboard",
+            "description": "Implemented. Module: reporting; all roles."
+          },
+          "response": []
+        },
+        {
+          "name": "Finance report",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/finance",
+            "description": "Implemented. Use with /finance/exports for period-filtered views."
+          },
+          "response": []
+        },
+        {
+          "name": "Inventory report",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/inventory",
+            "description": "Implemented. Stock on hand, movements and low stock."
+          },
+          "response": []
+        },
+        {
+          "name": "Procurement report",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/procurement",
+            "description": "Implemented. PO status, spend by vendor, approvals and receiving compliance."
+          },
+          "response": []
+        },
+        {
+          "name": "Sales report",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/sales",
+            "description": "Implemented. SO status, revenue by customer/SKU and fulfilment."
+          },
+          "response": []
+        },
+        {
+          "name": "Audit summary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reports/audit-summary",
+            "description": "Implemented. Writes a REPORT_VIEWED audit row."
+          },
+          "response": []
+        },
+        {
+          "name": "Audit trail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/audit?page=1&limit=20&action=USER_LOGIN",
+            "description": "Implemented. Module: executive. Filter by entityType, entityId, action, userId, from and to."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Workflows",
+      "item": [
+        {
+          "name": "List workflow executions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/workflows?page=1&limit=20&type=WORKFLOW_P2P",
+            "description": "Implemented. Module: executive. Lists completed/failed IntegrationJob executions."
+          },
+          "response": []
+        },
+        {
+          "name": "Get workflow execution",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/workflows/{{jobId}}",
+            "description": "Implemented. Replace {{jobId}} with an ID from the list response."
+          },
+          "response": []
+        },
+        {
+          "name": "Run purchase-to-pay",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"vendorCode\":\"{{vendorCode}}\",\"warehouseCode\":\"{{warehouseCode}}\",\"departmentCode\":\"OPERATIONS\",\"items\":[{\"sku\":\"MOUSE-01\",\"description\":\"Wireless Mouse\",\"quantity\":1,\"unitPrice\":650}],\"taxRate\":18}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/workflows/purchase-to-pay",
+            "description": "Implemented. Whole flow is one transaction; a failing step rolls back all rows and records a FAILED job."
+          },
+          "response": []
+        },
+        {
+          "name": "Run order-to-cash",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"customerName\":\"Demo Customer\",\"warehouseCode\":\"{{warehouseCode}}\",\"items\":[{\"sku\":\"MOUSE-01\",\"quantity\":1,\"unitPrice\":900}],\"taxRate\":18}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/workflows/order-to-cash",
+            "description": "Implemented. Whole flow is one transaction; no resumable saga or compensating endpoint."
+          },
+          "response": []
+        },
+        {
+          "name": "Decide approval",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"decision\":\"APPROVED\",\"comment\":\"Within delegated limit\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/approvals/{{approvalId}}/decide",
+            "description": "Implemented. decision is APPROVED or REJECTED; replaces the missing PO /reject endpoint."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Integrations",
+      "item": [
+        {
+          "name": "List integration jobs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/integrations/jobs?status=COMPLETED&page=1&limit=20",
+            "description": "Implemented. Module: executive."
+          },
+          "response": []
+        },
+        {
+          "name": "Send mock email",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"to\":\"buyer@example.test\",\"subject\":\"PO approved\",\"body\":\"Your purchase order was approved.\",\"idempotencyKey\":\"email-postman-0001\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/integrations/email",
+            "description": "Mocked. Persists an IntegrationJob; no SMTP provider is contacted. Replay returns the job with replayed=true."
+          },
+          "response": []
+        },
+        {
+          "name": "Request mock vendor quote",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"vendorCode\":\"{{vendorCode}}\",\"sku\":\"MOUSE-01\",\"quantity\":20,\"idempotencyKey\":\"quote-postman-0001\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/integrations/vendor-quote",
+            "description": "Mocked. Deterministic price from SKU hash; timeoutMs/latencyMs/retries are simulated metadata."
+          },
+          "response": []
+        },
+        {
+          "name": "Run mock accounting export",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"format\":\"JSON\",\"periodCode\":\"{{periodCode}}\",\"includeJournals\":true,\"idempotencyKey\":\"export-postman-0001\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/integrations/accounting-export",
+            "description": "Mocked. Local payload persisted to IntegrationJob; no external ERP call."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

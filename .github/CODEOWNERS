@@ -1,0 +1,34 @@
+# EnterpriseX code ownership.
+# Replace these placeholder GitHub teams with real teams/users before enabling
+# branch protection. CODEOWNERS patterns are evaluated top to bottom: the last
+# matching pattern wins.
+
+# Default owners
+*                                   @enterprisex-org/maintainers
+
+# API, data model and shared contracts
+/apps/api/                          @enterprisex-org/api-maintainers
+/apps/api/prisma/                   @enterprisex-org/data-maintainers
+/packages/shared/                   @enterprisex-org/api-maintainers
+
+# Web UI
+/apps/web/                          @enterprisex-org/web-maintainers
+
+# FastAPI finance/analytics service
+/services/finance/                  @enterprisex-org/finance-maintainers
+
+# Deployment and CI
+/docker/                            @enterprisex-org/platform-maintainers
+/docker-compose.yml                 @enterprisex-org/platform-maintainers
+/.github/                           @enterprisex-org/platform-maintainers
+
+# Documentation and API evidence
+/docs/                              @enterprisex-org/docs-maintainers
+/README.md                          @enterprisex-org/docs-maintainers
+/postman/                           @enterprisex-org/api-maintainers
+
+# Security-sensitive configuration: review required even when paths are excluded below
+/.env.example                       @enterprisex-org/platform-maintainers
+
+# Generated/lock artifacts
+/package-lock.json                  @enterprisex-org/platform-maintainers

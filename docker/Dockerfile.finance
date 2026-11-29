@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1.7
+# Build from the monorepo root: docker build -f docker/Dockerfile.finance .
+# Runs services/finance/app/main.py with uvicorn on port 8001.
+
+FROM python:3.13-slim AS build
+WORKDIR /srv/enterprisex
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY services/finance/requirements.txt ./services/finance/requirements.txt
+RUN pip install --no-cache-dir --upgrade pip \
+ && pip install --no-cache-dir -r services/finance/requirements.txt
+
+FROM python:3.13-slim AS runtime
+WORKDIR /srv/enterprisex
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN useradd --create-home --uid 10001 financeuser \
+ && mkdir -p /srv/enterprisex
+
+COPY --from=build /opt/venv /opt/venv
+COPY --exclude='__pycache__' --exclude='*.pyc' --exclude='*.env*' services/finance ./services/finance
+
+RUN chown -R financeuser:financeuser /srv/enterprisex
+USER financeuser
+
+EXPOSE 8001
+CMD ["uvicorn", "app.main:app", "--app-dir", "services/finance", "--host", "0.0.0.0", "--port", "8001"]

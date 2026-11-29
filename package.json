@@ -1,0 +1,37 @@
+{
+  "name": "enterprisex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EnterpriseX - Integrated Finance, Procurement, Inventory & Sales ERP",
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c green,cyan \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev -w @enterprisex/api",
+    "dev:web": "npm run dev -w @enterprisex/web",
+    "dev:finance": "python -m uvicorn app.main:app --app-dir services/finance --reload --port 8001",
+    "build": "npm run build -w @enterprisex/web",
+    "test": "npm run test -w @enterprisex/api && npm run test:py",
+    "test:py": "python -m pytest services/finance -q",
+    "test:e2e": "playwright test",
+    "db:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
+    "db:migrate": "prisma migrate dev --schema apps/api/prisma/schema.prisma --name init",
+    "db:push": "prisma db push --schema apps/api/prisma/schema.prisma",
+    "db:seed": "tsx apps/api/prisma/seed.ts",
+    "db:studio": "prisma studio --schema apps/api/prisma/schema.prisma",
+    "start:prod": "node apps/api/dist/server.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "concurrently": "^9.1.2",
+    "prisma": "^6.16.2",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
